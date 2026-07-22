@@ -706,6 +706,26 @@ def test_transition_model_version_stage_when_archive_existing_versions_is_true(s
         assert mvd2.current_stage == "Staging"
 
 
+def test_transition_model_version_stage_accepts_string_version_when_archiving(store):
+    # Regression test: a string version (e.g. as parsed from a REST request) must be
+    # coerced to int before being used in the SqlModelVersion query filter that runs
+    # when archive_existing_versions is True. Otherwise the VARCHAR vs INTEGER
+    # comparison fails on backends such as PostgreSQL that do not apply implicit type
+    # coercion the way SQLite does.
+    name = "TransitionModelVersionStageStringVersion_TestMod"
+    _rm_maker(store, name)
+    mv1 = _mv_maker(store, name)
+    mv2 = _mv_maker(store, name)
+
+    store.transition_model_version_stage(name, str(mv1.version), "Staging", False)
+    store.transition_model_version_stage(name, str(mv2.version), "Staging", True)
+
+    mvd1 = store.get_model_version(name=name, version=mv1.version)
+    mvd2 = store.get_model_version(name=name, version=mv2.version)
+    assert mvd1.current_stage == "Archived"
+    assert mvd2.current_stage == "Staging"
+
+
 def test_delete_model_version(store):
     name = "test_for_delete_MV"
     initial_tags = [

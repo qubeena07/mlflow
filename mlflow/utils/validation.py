@@ -694,8 +694,8 @@ def _validate_model_renaming(model_new_name: str) -> None:
 
 def _validate_model_version(model_version):
     try:
-        model_version = int(model_version)
-    except ValueError:
+        return int(model_version)
+    except (ValueError, TypeError):
         raise MlflowException(
             not_integer_value("version", model_version), error_code=INVALID_PARAMETER_VALUE
         )
